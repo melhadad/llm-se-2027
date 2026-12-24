@@ -28,9 +28,6 @@ agents can operate it safely.
 | | [04 Delegation and the Trust Boundary](04%20Delegation%20and%20the%20Trust%20Boundary.md) | Subagents as sub-processes with fresh context; harnesses running with the user's full permissions; permission models from prompts to sandboxes |
 | Lab | [lab.md](lab.md), code in [`lab/`](lab/) | Build the loop; break it; read mini-swe-agent and Pi; swap compaction strategies and measure; probe injection and escape; optional subagent |
 
-A suggested split of each lecture: about 50 minutes per note, with 10 minutes on the lab
-code (Lecture 1: run the reference agent live on `fix-confidence` and read the transcript;
-Lecture 2: show the cache numbers and one compaction transcript).
 
 ## Key points
 
