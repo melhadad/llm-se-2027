@@ -17,6 +17,7 @@ Engineering with AI*, Ben-Gurion University.
 | [`dspy/`](dspy/) | DSPy demos, MCP client/server examples, MLflow tracing (separate uv project) |
 | [`W6 evaluation 1`](evaluation/) | Evaluation: claims, datasets, rubrics, threshold contracts, CI regression suites, statistical acceptance; testing methods; model-based testing with TLA+ and with Lean |
 | [`W7 evaluation 2`](W7/) | More evaluation: LLM as a Judge; inter-annotator agreement; W7 lab |
+| [`W8 Agent Anatomy`](W8/) | The agent loop on `dspy.LM`; tools as tokens and their failure modes; prompt injection; context assembly, prompt caching and compaction; subagents; the trust boundary; W8 lab (an agent from scratch, mini-swe-agent and Pi, a compaction experiment) |
 
 
 

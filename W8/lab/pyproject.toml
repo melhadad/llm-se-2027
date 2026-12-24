@@ -1,0 +1,22 @@
+[project]
+name = "llm-se-2027-w8-lab"
+version = "0.1.0"
+description = "W8 lab: a tool-using agent from scratch, on dspy.LM"
+requires-python = ">=3.13"
+dependencies = [
+    # Pinned below 3.4: DSPy 3.4+ replaced the LiteLLM boundary (lm15), which changes the
+    # tool-call and usage formats this lab reads, and the prompt-cache options.
+    "dspy>=3.3.1,<3.4",
+    "pydantic>=2.9",
+    "python-dotenv>=1.0",
+    # The agent runs the workspace's test suite with this environment's Python.
+    "pytest>=8.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.pyright]
+# Student code on top of untyped dspy/litellm: no strict type checking.
+typeCheckingMode = "basic"
+exclude = ["runs", "workspace_template"]
