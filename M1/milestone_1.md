@@ -82,4 +82,9 @@ Before the session, the grader reviews the artifacts and selects findings. Durin
   - Verifiability
   - AI module definition
   - Domain mental model definition
+- **General Group Questions**: we prepare a specific list of questions about your project to be answered by the whole group about the overall milestone.
+- **Specific Questions on Artifacts**: we prepare specific challenge questions on the artifacts you have submitted - 2 to 4 questions for each owner of various artifacts.
+- **Alignment Questions**: we prepare specific questions for each team member to verify the team is aligned on a common project mental model.
+
+In addition to the interview, the milestone grade will be based on an assessment of the delivered artifacts.
 
