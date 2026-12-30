@@ -10,7 +10,7 @@ tags:
 
 In [Unit W5](../W5/), we described an LLM as a typed function inside a program that you write. 
 The `forward()` function in a DSPy program decides which predictor runs, in which order, and how many times. 
-The model fills in output fields. It may also decides to invoke tools, as in the ReAct strategy.
+The model fills in output fields. It may also decide to invoke tools, as in the ReAct strategy.
 
 An agent inverts that control. The model decides what happens next at each step. 
 The program we write executes the decision, shows the model what happened, and asks again. 
@@ -137,7 +137,7 @@ Three properties of this protocol are central to the design of the harness:
    rejects the request. Compaction strategies must respect this (lab, [`compaction.py`](./lab/compaction.py)).
 3. **Roles are a convention rendered into tokens.** The model never sees JSON. The
    provider renders the list through a *chat template* into one token sequence
-   ([tools notes](02%20Tools.md), §1). A `tool` message is just a sequence of tokens in the same sequence.
+   ([tools notes](02%20Tools.md), §1). A `tool` message is just more tokens in the same sequence.
 
 ---
 
@@ -205,7 +205,7 @@ Points worth noticing:
   with tool calls as a dict. The harness normalizes both.
 
 The lab version ([`W8/lab/agent.py`](./lab/agent.py)) adds budgets, a compaction hook, a permission gate
-and token accounting, it takes about 200 lines of code. 
+and token accounting, in about 200 lines of code.
 
 This agent is already quite effective: on the lab's `fix-confidence` task (a seeded bug
 in the W1 triage code makes one test fail), Haiku 5.5 typically runs the tests, reads
