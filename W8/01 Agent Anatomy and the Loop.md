@@ -8,24 +8,24 @@ tags:
 ---
 # Agent Anatomy and the Agent Loop
 
-In W5 the LLM was a typed function inside a program that you wrote. Your `forward()`
-decided which predictor ran, in which order, and how many times. The model filled in
-fields.
+In [Unit W5](../W5/), we described an LLM as a typed function inside a program that you write. 
+The `forward()` function in a DSPy program decides which predictor runs, in which order, and how many times. 
+The model fills in output fields. It may also decides to invoke tools, as in the ReAct strategy.
 
-An agent inverts that control. The model decides what happens next. The program carries
-out the decision, shows the model what happened, and asks again. The program that does
-this is called the **harness**, and most of this unit is about what a harness does, because
-the harness is the part you engineer.
+An agent inverts that control. The model decides what happens next at each step. 
+The program we write executes the decision, shows the model what happened, and asks again. 
+A program that interacts this way with an LLM is called a **harness**.
+This unit introduces what a harness does, and how to engineer it.
 
 Key points:
 * An agent is a model calling tools in a loop until it decides to stop. The model chooses
-  the next step; the harness executes it and reports the result.
+  the next step; the harness executes the next step and reports the result.
 * The model API is **stateless**. On every call the harness resends the whole
   conversation. The context is a data structure that the harness rebuilds on every turn. The [context notes](03%20Context%20Assembly%20and%20Compaction.md) describes this component.
-* The loop is short (about 30 lines). What makes a harness reliable is its handling of the
+* The loop is simple (about 30 lines of code). What makes a harness reliable is its handling of the
   edges: malformed tool calls, failing tools, stop conditions, budgets.
 * "The model said it is done" is a claim, not a fact. Stop conditions must be enforced by
-  the harness and outcomes checked by code, as in W6.
+  the harness and outcomes checked by code, as in [Unit W6](../evaluation/).
 
 ---
 
@@ -42,20 +42,19 @@ Anthropic's *Building effective agents* (Schluntz and Zhang, 2024) introduces th
 
 The following table compares an agent with the notion of [*decomposed LLM program*](../W5/01%20LLM%20as%20an%20Unreliable%20Typed%20Function.md) we discussed in Unit W5:
 
-| | W5 prompt program | Agent |
+| | W5 complex prompt program | Agent |
 |---|---|---|
-| Who chooses the next step | Your `forward()` | The model |
+| Who chooses the next step | `forward()` | The model |
 | Number of model calls | Fixed by the code | Unbounded unless the harness bounds it |
 | Cost and latency per input | Predictable | A distribution with a long tail |
 | Unit of testing | One predictor, one input | A trajectory: a sequence of actions and observations |
 | Typical failure | An exception, a contract violation | Wandering, looping, stopping early, doing the wrong thing confidently |
-| Where reliability comes from | Deterministic steps between LLM calls (W5) | The environment's feedback (tests, compilers) and the harness's guards |
+| Where reliability comes from | Deterministic steps between LLM calls | The environment's feedback (tests, compilers) and the harness's guards |
 
 **When to use an agent.** When the workflow cannot be written down in advance and the
 environment gives feedback the model can act on, an agent provides the required flexibility and reactivity. 
 
-Fixing a failing test is a good agent use case: you cannot know which files to read until you have read the traceback. When you *can*
-write the path, write the workflow. A W5 LLM program is cheaper, faster and easier to evaluate.
+Fixing a failing test is a good agent use case: you cannot know which files to read until you have read the traceback. When you *can* write the path, write the workflow. A W5 LLM program is cheaper, faster and easier to evaluate.
 
 ---
 
@@ -92,17 +91,19 @@ All three implementations follow the same organization:
 | **Tools** | The action space, and the only way the agent touches anything | `tools.py`: read, write, edit, bash | read, write, edit, bash (+ grep, find, ls) | bash only |
 | **Loop** | Call the model, run its tool calls, repeat, decide when to stop | `Agent.run` | `runLoop` in `agent-loop.ts` | `DefaultAgent.run` / `step` |
 | **Context** | What the model sees on *this* call | `messages` list | system prompt sections + session entries | `messages` + a context manager |
-| **Memory** | What survives beyond one context window | the workspace files | AGENTS.md, session files (a tree) | trajectory file |
+| **Memory** | What survives beyond one context window | the workspace files | AGENTS.md, session files (organized as a tree) | trajectory file |
 | **Planning** | How the next steps are chosen beyond the next one | implicit (the model's reasoning) | implicit; write plans to files | implicit |
 
-The **harness** is everything in the box except the model. The same model scores
-differently under different harnesses, which is why agent leaderboards such as
-Terminal-Bench and SWE-bench report a *model and harness pair*, not a model.
+The **harness** is everything in this table except the model. The same model would produce different outcomes
+under different harnesses, which is why agent leaderboards such as Terminal-Bench and SWE-bench report a *model and harness pair*, not just a model.
 
-The memory taxonomy of Sumers et al. (CoALA, 2023) is a useful vocabulary: *working* memory
-is the context window; *episodic* memory is the record of past runs (session logs);
-*semantic* memory is facts about the world (a project's AGENTS.md); *procedural* memory is
-how to do things (skills, and the model's own weights). We return to this classification in §8.
+The memory taxonomy of Sumers et al. (CoALA, 2023) is a useful vocabulary: 
+- *working* memory is the context window; 
+- *episodic* memory is the record of past runs (session logs);
+- *semantic* memory is facts about the world (a project's AGENTS.md); 
+- *procedural* memory is how to do things (skills, and the model's own weights). 
+
+We return to this classification in §8.
 
 ---
 
@@ -129,22 +130,21 @@ more **tool calls**: a name, a JSON string of arguments, and an id.
 Three properties of this protocol are central to the design of the harness:
 
 1. **The API is stateless.** The provider remembers nothing between calls. Call *n*
-   resends calls 1 to *n−1*. The context is a list that you build, and you can change
-   it between calls: that is what compaction does ([context notes](03%20Context%20Assembly%20and%20Compaction.md), §6).
+   resends calls 1 to *n−1* in its session context. The context is a list that you build. 
+   You can change the context between calls: that is what compaction does ([context notes](03%20Context%20Assembly%20and%20Compaction.md), §6).
 2. **Pairing is strict.** Every tool call id must be answered by exactly one `tool`
    message, before the next assistant message. Drop one, or reorder them, and the provider
    rejects the request. Compaction strategies must respect this (lab, [`compaction.py`](./lab/compaction.py)).
 3. **Roles are a convention rendered into tokens.** The model never sees JSON. The
    provider renders the list through a *chat template* into one token sequence
-   ([tools notes](02%20Tools.md), §1). A `tool` message is just more tokens in the same sequence.
+   ([tools notes](02%20Tools.md), §1). A `tool` message is just a sequence of tokens in the same sequence.
 
 ---
 
 ## 4. The Loop in Code
 
-DSPy exposes the raw protocol to interface with an LLM API provider: `dspy.LM` can be called with `messages=` and `tools=` and
-returns the model's reply without any signature or adapter. That is all an agent needs.
-Here is the core of the lab's agent, without budgets, compaction and accounting:
+DSPy exposes the raw protocol to interface with an LLM API provider: `dspy.LM` can be called with `messages=` and `tools=` and returns the model's reply without any signature or adapter. That is what we need to write an agent loop.
+Here is the core of the lab's agent, simplified because it is still without budgets, compaction and accounting:
 
 ```python
 import json
@@ -194,19 +194,18 @@ Points worth noticing:
 - **Tools are Python functions.** `dspy.Tool(f)` reads the function's name, docstring and
   type hints and produces the argument schema (`tool.args`). When the model calls the
   tool, `dspy.Tool.__call__` validates the arguments against that schema before running
-  the function, so a wrong type becomes an exception, and the exception becomes a message.
+  the function, so a wrong type becomes an exception, and the exception is returned as a message.
 - **Failures are returned to the model as text.** An unknown tool, invalid JSON, a
   failed command: the model reads the error and tries something else. A harness that
-  raises on a bad tool call ends the run on the first typo.
+  raises on a bad tool call would end the run on the first typo.
 - **`cache=False`.** DSPy caches LM responses by default. In an agent this replays an old
   trajectory for free and hides the cost you are trying to measure. This is DSPy's
-  *response* cache. The provider's *prompt* cache is a different mechanism ([context notes](03%20Context%20Assembly%20and%20Compaction.md),
-  §4).
+  *response* cache. The provider's *prompt* cache is a different mechanism ([context notes](03%20Context%20Assembly%20and%20Compaction.md), §4).
 - **A quirk of `dspy.LM`.** A reply with no tool calls comes back as a bare `str`, a reply
   with tool calls as a dict. The harness normalizes both.
 
 The lab version ([`W8/lab/agent.py`](./lab/agent.py)) adds budgets, a compaction hook, a permission gate
-and token accounting, in about 200 lines. 
+and token accounting, it takes about 200 lines of code. 
 
 This agent is already quite effective: on the lab's `fix-confidence` task (a seeded bug
 in the W1 triage code makes one test fail), Haiku 5.5 typically runs the tests, reads
