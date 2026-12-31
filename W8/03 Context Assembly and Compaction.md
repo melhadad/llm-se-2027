@@ -389,3 +389,9 @@ Let us analyze these results:
 4. Masking keeps the agent's actions and drops their results. Dropping turns drops both.
    Construct a task on which masking is clearly better, and one on which it makes no
    difference.
+
+## References
+
+- https://u.cs.biu.ac.il/~kaminkg/publications/papers/cais26.pdf 
+- https://acdlang.org/ A formal language for LLM context structures
+
