@@ -392,6 +392,9 @@ Let us analyze these results:
 
 ## References
 
-- https://u.cs.biu.ac.il/~kaminkg/publications/papers/cais26.pdf 
+- N. Peleg Pelc, G. A. Kaminka, Y. Goldberg, [*A Language for Describing Agentic LLM
+  Contexts*](https://u.cs.biu.ac.il/~kaminkg/publications/papers/cais26.pdf), ACM
+  Conference on AI and Agentic Systems (CAIS '26), San Jose, May 2026.
+  [doi:10.1145/3786335.3813126](https://doi.org/10.1145/3786335.3813126)
 - https://acdlang.org/ A formal language for LLM context structures
 
